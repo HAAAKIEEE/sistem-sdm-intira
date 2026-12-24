@@ -19,6 +19,7 @@ class User extends Authenticatable
         'password',
         'profile_photo',
         'is_active',
+        'division_id', // BARU
     ];
 
     protected $hidden = [
@@ -307,5 +308,8 @@ class User extends Authenticatable
             'id',
             'id'
         );
+    public function division()
+    {
+        return $this->belongsTo(Division::class);
     }
 }

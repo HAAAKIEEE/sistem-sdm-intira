@@ -5,7 +5,9 @@ namespace App\Http\Controllers;
 use App\Models\Branch;
 use App\Models\Karyawan;
 use App\Models\SimpananAccount;
+use App\Models\BranchUser;
 use App\Models\User;
+use App\Services\TaskWeightService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -145,13 +147,47 @@ class UserController extends Controller
         return view('management_data.user.show', compact('user'));
     }
 
- public function edit(User $user)
+    // public function edit(User $user)
+    // {
+    //     $roles = Role::all();
+    //     $branches = Branch::all();
+    //     $user->load(['roles', 'branches']);
+
+    //     return view('management_data.user.edit', compact('user', 'roles', 'branches'));
+    // }
+    public function edit(User $user, TaskWeightService $weightService)
     {
-        $roles = Role::all();
+        // Role KPI (struktural) diatur lewat Set Role KPI, bukan di sini.
+        $roles = Role::whereNotIn('name', [
+            'owner',
+            'ketua',
+            'direktur_utama',
+            'direktur_bisnis',
+            'direktur_operasional',
+            'kadiv',
+            'staff',
+            'korwil',
+        ])->get();
+
         $branches = Branch::all();
         $user->load(['roles', 'branches']);
 
-        return view('management_data.user.edit', compact('user', 'roles', 'branches'));
+        $openTasks = $weightService->openWeightedAssignments($user);
+        $openTaskCount = $openTasks->count();
+        $openTaskTitles = $openTasks->take(3)->map(fn($a) => $a->task->title)->all();
+
+        $activeBranchCount = BranchUser::where('user_id', $user->id)
+            ->where('is_active', true)
+            ->count();
+
+        return view('management_data.user.edit', compact(
+            'user',
+            'roles',
+            'branches',
+            'openTaskCount',
+            'openTaskTitles',
+            'activeBranchCount'
+        ));
     }
 
     /**
@@ -208,16 +244,51 @@ class UserController extends Controller
         $user->save();
 
         // Update role using Spatie
-        $user->syncRoles([$validated['role']]);
+        // $user->syncRoles([$validated['role']]);
+        $structuralRoles = [
+            'owner',
+            'ketua',
+            'direktur_utama',
+            'direktur_bisnis',
+            'direktur_operasional',
+            'kadiv',
+            'staff',
+            'korwil'
+        ];
+
+        $keptRoles = $user->getRoleNames()->intersect($structuralRoles)->values()->all();
+
+        $user->syncRoles(array_merge([$validated['role']], $keptRoles));
 
         // Sync branches with manager status
         // First, remove all existing branch assignments
-        $user->branchAssignments()->delete();
+        // $user->branchAssignments()->delete();
 
-        // Then, add new assignments
+        // // Then, add new assignments
+        // foreach ($validated['branches'] as $branchId) {
+        //     $isManager = isset($request->branch_managers[$branchId]) && $request->branch_managers[$branchId];
+        //     $user->assignToBranch($branchId, $isManager);
+        // }
+
+
+        // Nonaktifkan SEMUA assignment lama milik user ini (aktif maupun tidak),
+        // query langsung ke tabel branch_users, tidak lewat relasi yang sudah difilter
+        BranchUser::where('user_id', $user->id)->update(['is_active' => false]);
+
+        // Aktifkan / buat baru sesuai pilihan form saat ini
         foreach ($validated['branches'] as $branchId) {
             $isManager = isset($request->branch_managers[$branchId]) && $request->branch_managers[$branchId];
-            $user->assignToBranch($branchId, $isManager);
+
+            BranchUser::updateOrCreate(
+                [
+                    'user_id' => $user->id,
+                    'branch_id' => $branchId,
+                ],
+                [
+                    'is_manager' => $isManager,
+                    'is_active' => true,
+                ]
+            );
         }
 
         return redirect()->route('users.index')
