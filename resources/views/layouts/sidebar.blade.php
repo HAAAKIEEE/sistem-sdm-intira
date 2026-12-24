@@ -75,6 +75,16 @@
                 <span x-show="desktopOpen || isMobile">Gaji Saya</span>
             </a>
 
+            <a href="{{ route('simpanan-saya.index') }}"
+                class="flex items-center px-3 py-2 text-sm font-medium rounded-lg group {{ request()->routeIs('simpanan-saya.*') ? 'bg-teal-50 text-teal-700' : 'text-gray-700 hover:bg-gray-50' }}">
+                <svg class="flex-shrink-0 w-5 h-5" :class="{ 'mr-3': desktopOpen || isMobile }" fill="none"
+                    stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z" />
+                </svg>
+                <span x-show="desktopOpen || isMobile">Simpanan Saya</span>
+            </a>
+
             {{-- <a href="{{ route('presensi-karyawan.index') }}" --}}
             <a href="{{ route('absensi.index') }}"
                 class="flex items-center px-3 py-2 text-sm font-medium rounded-lg group {{ request()->routeIs('presensi-karyawan.*') ? 'bg-teal-50 text-teal-700' : 'text-gray-700 hover:bg-gray-50' }}">
@@ -241,6 +251,84 @@
                             Foto Closing
                         </a>
 
+                    </div>
+                </div>
+            @endrole
+
+            {{-- ============================================================ --}}
+            {{-- Data Karyawan & Simpanan (Superadmin, HR, Finance)           --}}
+            {{-- ============================================================ --}}
+            @role('superadmin|hr|finance')
+                <div class="pt-2 pb-2 border-t border-gray-200" x-show="desktopOpen || isMobile">
+                    <p class="px-3 mb-2 text-xs font-semibold tracking-wider text-gray-500 uppercase">Karyawan &amp; Simpanan</p>
+                </div>
+
+                <a href="{{ route('karyawan.index') }}"
+                    class="flex items-center px-3 py-2 text-sm font-medium rounded-lg group {{ request()->routeIs('karyawan.*') ? 'bg-teal-50 text-teal-700' : 'text-gray-700 hover:bg-gray-50' }}">
+                    <svg class="flex-shrink-0 w-5 h-5" :class="{ 'mr-3': desktopOpen || isMobile }" fill="none"
+                        stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
+                    </svg>
+                    <span x-show="desktopOpen || isMobile">Data Karyawan</span>
+                </a>
+
+                @php
+                    $simpananActive = request()->routeIs('simpanan.*');
+                @endphp
+
+                <div x-data="{ simpananOpen: {{ $simpananActive ? 'true' : 'false' }} }">
+                    <button type="button" @click="simpananOpen = !simpananOpen"
+                        class="flex items-center w-full px-3 py-2 text-sm font-medium rounded-lg transition {{ $simpananActive ? 'bg-teal-50 text-teal-700' : 'text-gray-700 hover:bg-gray-50' }}">
+                        <svg class="flex-shrink-0 w-5 h-5" :class="{ 'mr-3': desktopOpen || isMobile }" fill="none"
+                            stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z" />
+                        </svg>
+                        <span x-show="desktopOpen || isMobile" class="flex-1 text-left">Simpanan</span>
+                        <svg x-show="desktopOpen || isMobile"
+                            class="flex-shrink-0 w-4 h-4 transition-transform duration-200"
+                            :class="simpananOpen ? 'rotate-180' : ''" fill="none" stroke="currentColor"
+                            viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                        </svg>
+                    </button>
+
+                    <div x-show="simpananOpen && (desktopOpen || isMobile)"
+                        x-transition:enter="transition ease-out duration-150"
+                        x-transition:enter-start="opacity-0 -translate-y-1"
+                        x-transition:enter-end="opacity-100 translate-y-0"
+                        class="mt-1 ml-4 pl-3 border-l-2 border-gray-100 space-y-0.5">
+                        <a href="{{ route('simpanan.index') }}"
+                            class="flex items-center gap-2.5 px-3 py-2 text-sm rounded-lg transition {{ request()->routeIs('simpanan.index') || request()->routeIs('simpanan.show') ? 'bg-teal-50 text-teal-700 font-medium' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-800' }}">
+                            Saldo Karyawan
+                        </a>
+                        <a href="{{ route('simpanan.cashflow') }}"
+                            class="flex items-center gap-2.5 px-3 py-2 text-sm rounded-lg transition {{ request()->routeIs('simpanan.cashflow') ? 'bg-teal-50 text-teal-700 font-medium' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-800' }}">
+                            Arus Kas
+                        </a>
+                        {{-- Ditutup sementara, aktifkan kembali jika Sync Payroll dibutuhkan
+                        <a href="{{ route('simpanan.sync.index') }}"
+                            class="flex items-center gap-2.5 px-3 py-2 text-sm rounded-lg transition {{ request()->routeIs('simpanan.sync.*') ? 'bg-teal-50 text-teal-700 font-medium' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-800' }}">
+                            Sync dari Payroll
+                        </a>
+                        --}}
+                        @php
+                            $pendingSimpananWd = \App\Models\SimpananWithdrawal::where('status', 'pending')->count();
+                        @endphp
+                        <a href="{{ route('simpanan.withdrawals.index') }}"
+                            class="flex items-center justify-between gap-2 px-3 py-2 text-sm rounded-lg transition {{ request()->routeIs('simpanan.withdrawals.*') ? 'bg-teal-50 text-teal-700 font-medium' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-800' }}">
+                            <span>Approval Penarikan</span>
+                            @if ($pendingSimpananWd > 0)
+                                <span class="px-1.5 py-0.5 text-[11px] font-bold text-white bg-red-600 rounded-full">
+                                    {{ $pendingSimpananWd }}
+                                </span>
+                            @endif
+                        </a>
+                        <a href="{{ route('simpanan.settings') }}"
+                            class="flex items-center gap-2.5 px-3 py-2 text-sm rounded-lg transition {{ request()->routeIs('simpanan.settings') ? 'bg-teal-50 text-teal-700 font-medium' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-800' }}">
+                            Pengaturan Akta
+                        </a>
                     </div>
                 </div>
             @endrole
